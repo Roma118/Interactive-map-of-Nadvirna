@@ -56,6 +56,7 @@
   }
 
   .leaflet-popup-content { font-size: 18px; }
+  .leaflet-popup-pane { z-index: 1100; }
 
   .road-label {
     background: none;
@@ -117,8 +118,9 @@
   }
 
   /* Перемикачі шарів з квадратиками */
-  .leaflet-control-layers-overlays label { font-size: 16px; padding: 4px 0; }
-  .leaflet-control-layers-overlays input { width: 18px; height: 18px; vertical-align: middle; }
+  .leaflet-control-layers-overlays label { font-size: 13px; padding: 4px 0; }
+  .leaflet-control-layers-overlays input { width: 14px; height: 14px; vertical-align: middle; }
+  .leaflet-control-layers { max-width: 120px; }
     /* Пошук вулиці */
   #search-box {
     position: absolute;
@@ -650,7 +652,7 @@ iconSize: [0, 0]
   };
 
   L.control.layers(
-    { 'Карта': osm, 'Своя карта (без будівель)': ownMap, 'Супутник': satellite },
+    { 'Карта': osm, 'Чиста карта': ownMap, 'Супутник': satellite },
     overlays,
     { collapsed: false }
   ).addTo(map);
