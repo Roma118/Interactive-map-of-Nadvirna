@@ -125,7 +125,7 @@
    #search-box {
     position: absolute;
     left: 50%;
-    bottom: 30px;
+    bottom: 10px;
     transform: translateX(-50%);
     z-index: 1000;
     width: 260px;
@@ -730,6 +730,9 @@ iconSize: [0, 0]
   map.on('popupclose', function () {
     hideOnPhoto.forEach(function (el) { if (el) el.style.display = ''; });
   });
+ searchInput.addEventListener('blur', function () {
+  searchEmpty.style.display = 'none';
+});
   districtsLayer.addTo(map);
 </script>
 
