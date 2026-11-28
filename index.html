@@ -688,6 +688,14 @@ iconSize: [0, 0]
     });
     searchResults.style.display = found.length ? 'block' : 'none';
   });
+    // Коли відкрите фото, блок перемикачів ховається
+  var layersControlEl = document.querySelector('.leaflet-control-layers');
+  map.on('popupopen', function () {
+    if (layersControlEl) layersControlEl.style.display = 'none';
+  });
+  map.on('popupclose', function () {
+    if (layersControlEl) layersControlEl.style.display = '';
+  });
   districtsLayer.addTo(map);
 </script>
 
