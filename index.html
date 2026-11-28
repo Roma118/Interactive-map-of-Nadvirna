@@ -122,18 +122,37 @@
   .leaflet-control-layers-overlays input { width: 14px; height: 14px; vertical-align: middle; }
   .leaflet-control-layers { max-width: 120px; }
     /* Пошук вулиці */
-  #search-box {
+   #search-box {
     position: absolute;
     left: 50%;
-    bottom: 30px;
+    bottom: 140px;
     transform: translateX(-50%);
     z-index: 1000;
     width: 260px;
   }
+    #search-wrap { position: relative; }
+  #search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+  }
+  #search-empty {
+    background: white;
+    border: 2px solid #333;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    padding: 8px 12px;
+    font-size: 15px;
+    color: #555;
+    display: none;
+  }
   #search-input {
     width: 100%;
     box-sizing: border-box;
-    padding: 10px 12px;
+    padding: 10px 12px 10px 34px;
     font-size: 16px;
     border: 2px solid #333;
     border-radius: 6px;
@@ -235,9 +254,13 @@
 
 <div id="map"></div>
 <div id="coords-box">Клікни на мапі, щоб побачити координати</div>
-  <div id="search-box">
+<div id="search-box">
   <div id="search-results"></div>
-  <input id="search-input" type="text" placeholder="Введіть назву вулиці">
+  <div id="search-empty">Ця вулиця не мала попередньої назви</div>
+  <div id="search-wrap">
+    <span id="search-icon">🔍</span>
+    <input id="search-input" type="text" placeholder="Введіть назву вулиці">
+  </div>
 </div>
 
 <script>
@@ -659,13 +682,16 @@ iconSize: [0, 0]
 
   // При відкритті ввімкнено лише райони
     // Пошук вулиці
+    // Пошук вулиці
   var searchInput = document.getElementById('search-input');
   var searchResults = document.getElementById('search-results');
+  var searchEmpty = document.getElementById('search-empty');
   L.DomEvent.disableClickPropagation(document.getElementById('search-box'));
 
   searchInput.addEventListener('input', function () {
     var q = searchInput.value.trim().toLowerCase();
     searchResults.innerHTML = '';
+    searchEmpty.style.display = 'none';
     if (!q) { searchResults.style.display = 'none'; return; }
     var found = streets.filter(function (s) {
       return s[0].toLowerCase().indexOf(q) !== -1 ||
@@ -687,14 +713,22 @@ iconSize: [0, 0]
       searchResults.appendChild(row);
     });
     searchResults.style.display = found.length ? 'block' : 'none';
+    searchEmpty.style.display = found.length ? 'none' : 'block';
   });
-    // Коли відкрите фото, блок перемикачів ховається
-  var layersControlEl = document.querySelector('.leaflet-control-layers');
-  map.on('popupopen', function () {
-    if (layersControlEl) layersControlEl.style.display = 'none';
+
+  // Коли відкрите фото, ховаємо перемикачі, пошук і координати
+  var hideOnPhoto = [
+    document.querySelector('.leaflet-control-layers'),
+    document.querySelector('.leaflet-control-zoom'),
+    document.getElementById('coords-box'),
+    document.getElementById('search-box')
+  ];
+  map.on('popupopen', function (e) {
+    if (!e.popup.getElement().querySelector('.compare') && !e.popup.getElement().querySelector('img')) return;
+    hideOnPhoto.forEach(function (el) { if (el) el.style.display = 'none'; });
   });
   map.on('popupclose', function () {
-    if (layersControlEl) layersControlEl.style.display = '';
+    hideOnPhoto.forEach(function (el) { if (el) el.style.display = ''; });
   });
   districtsLayer.addTo(map);
 </script>
