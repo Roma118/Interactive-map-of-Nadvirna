@@ -365,6 +365,7 @@
 
       if (t.highway) {
         var st = roadStyle(t.highway);
+        if (/^(service|footway|path|track|steps|pedestrian|cycleway|bridleway)$/.test(t.highway)) return;
         L.polyline(pts, { renderer: baseCanvas, pane: 'basePane', color: st.casing, weight: st.casingWeight, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(casings);
         L.polyline(pts, { renderer: baseCanvas, pane: 'basePane', color: st.color, weight: st.weight, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(roads);
 
