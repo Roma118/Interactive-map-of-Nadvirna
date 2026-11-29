@@ -455,7 +455,9 @@
   var ownMap = customBase;
 
   // Карти підкладки (одна з трьох)
-  osm.addTo(map);
+ ownMap.addTo(map);
+document.getElementById('map').style.background = '#f1f0ec';
+loadFromFileOrOverpass();
 
   map.on('baselayerchange', function (e) {
     if (e.layer === ownMap) {
@@ -676,7 +678,7 @@ iconSize: [0, 0]
   };
 
   L.control.layers(
-    { 'Карта': osm, 'Чиста карта': ownMap, 'Супутник': satellite },
+   { /* 'Карта': osm, */ 'Чиста карта': ownMap /*, 'Супутник': satellite */ },
     overlays,
     { collapsed: false }
   ).addTo(map);
