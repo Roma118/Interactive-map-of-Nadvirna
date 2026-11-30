@@ -766,29 +766,27 @@ iconSize: [0, 0]
   searchInput.value = '';
 });
   districtsLayer.addTo(map);
-   // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
+    // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
   var scanUrl = 'nadvirna1938.jpg';
-  var scanRatio = 7032 / 7969; // висота до ширини оригіналу
-  var scanLat = 48.652;        // верхній край
-  var scanLng = 24.560;        // лівий край
-  var scanWidthDeg = 0.040;    // ширина в градусах довготи
+  var scanRatio = 7032 / 7969;
+  var scanLat = 48.652;
+  var scanLng = 24.560;
+  var scanWidthDeg = 0.040;
 
-  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
+  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: true }).addTo(map);
 
   var panel = document.createElement('div');
   panel.id = 'scan-panel';
   panel.innerHTML =
     'Прозорість<input id="scan-opacity" type="range" min="0" max="100" value="50">' +
-    '<div style="margin-top:6px">Зсув: ' +
-    '<button data-m="up">↑</button> <button data-m="down">↓</button> ' +
-    '<button data-m="left">←</button> <button data-m="right">→</button></div>' +
-    '<div style="margin-top:6px">Розмір: ' +
-    '<button data-m="smaller">−</button> <button data-m="bigger">+</button></div>' +
-    '<div style="margin-top:6px">Крок: <select id="scan-step">' +
-    '<option value="1">малий</option><option value="4" selected>середній</option><option value="15">великий</option></select></div>' +
     '<div id="scan-coords"></div>';
   document.body.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel);
+
+  var scanCorner = L.marker([48.62, 24.6], {
+    draggable: true,
+    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
+  }).addTo(map);
 
   function scanBounds() {
     var tl = L.latLng(scanLat, scanLng);
@@ -802,24 +800,42 @@ iconSize: [0, 0]
   function updateScan() {
     var b = scanBounds();
     scanOverlay.setBounds(b);
+    scanCorner.setLatLng(b.getSouthEast());
     document.getElementById('scan-coords').textContent =
       'Верх: ' + scanLat.toFixed(6) + ' | Ліво: ' + scanLng.toFixed(6) +
       ' | Ширина: ' + scanWidthDeg.toFixed(6);
   }
   updateScan();
 
-  panel.addEventListener('click', function (e) {
-    var m = e.target.getAttribute('data-m');
-    if (!m) return;
-    var k = Number(document.getElementById('scan-step').value);
-    var d = 0.0002 * k;
-    if (m === 'up') scanLat += d;
-    if (m === 'down') scanLat -= d;
-    if (m === 'left') scanLng -= d;
-    if (m === 'right') scanLng += d;
-    if (m === 'bigger') scanWidthDeg *= (1 + 0.01 * k);
-    if (m === 'smaller') scanWidthDeg /= (1 + 0.01 * k);
+  // Кружечок міняє розмір
+  scanCorner.on('drag', function () {
+    var w = scanCorner.getLatLng().lng - scanLng;
+    if (w > 0.002) scanWidthDeg = w;
+    var b = scanBounds();
+    scanOverlay.setBounds(b);
+    document.getElementById('scan-coords').textContent =
+      'Верх: ' + scanLat.toFixed(6) + ' | Ліво: ' + scanLng.toFixed(6) +
+      ' | Ширина: ' + scanWidthDeg.toFixed(6);
+  });
+  scanCorner.on('dragend', updateScan);
+
+  // Перетягування самого скану мишкою
+  var scanDragging = false, scanStart = null;
+  scanOverlay.on('mousedown', function (e) {
+    scanDragging = true;
+    scanStart = { lat: e.latlng.lat, lng: e.latlng.lng, top: scanLat, left: scanLng };
+    map.dragging.disable();
+  });
+  map.on('mousemove', function (e) {
+    if (!scanDragging) return;
+    scanLat = scanStart.top + (e.latlng.lat - scanStart.lat);
+    scanLng = scanStart.left + (e.latlng.lng - scanStart.lng);
     updateScan();
+  });
+  map.on('mouseup', function () {
+    if (!scanDragging) return;
+    scanDragging = false;
+    map.dragging.enable();
   });
 
   document.getElementById('scan-opacity').addEventListener('input', function () {
