@@ -766,24 +766,28 @@ iconSize: [0, 0]
   searchInput.value = '';
 });
   districtsLayer.addTo(map);
-    // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
+   // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
   var scanUrl = 'nadvirna1938.jpg';
-  // Початкові кути: верхній лівий, верхній правий, нижній лівий
-  var scanCorners = [
-    L.latLng(48.652, 24.560),
-    L.latLng(48.652, 24.600),
-    L.latLng(48.620, 24.560)
-  ];
+  var scanRatio = 7032 / 7969; // висота до ширини оригіналу
+  var scanTLpos = L.latLng(48.652, 24.560);
+  var scanWidthDeg = 0.040;    // ширина в градусах довготи
 
-  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
+  // Висота рахується з ширини з урахуванням кривизни карти (Меркатор)
+  function scanBottomLat(tl, lngRight) {
+    var p1 = map.project(tl, 15);
+    var p2 = map.project(L.latLng(tl.lat, lngRight), 15);
+    var wPx = Math.abs(p2.x - p1.x);
+    var br = map.unproject(L.point(p1.x, p1.y + wPx * scanRatio), 15);
+    return br.lat;
+  }
 
-  // Стандартний imageOverlay тільки розтягується прямокутником,
-  // тому для підгонки використовуємо два протилежні кути.
-  var scanTL = L.marker(scanCorners[0], {
+  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.652, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
+
+  var scanTL = L.marker(scanTLpos, {
     draggable: true,
     icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
   }).addTo(map);
-  var scanBR = L.marker([48.620, 24.600], {
+  var scanBR = L.marker([48.652, 24.600], {
     draggable: true,
     icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
   }).addTo(map);
@@ -796,13 +800,16 @@ iconSize: [0, 0]
   document.body.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel);
 
-  function updateScan() {
+  // Правий нижній кружечок рухається лише вздовж ширини, висота підлаштовується сама
+  function updateScan(fromBR) {
     var a = scanTL.getLatLng();
     var b = scanBR.getLatLng();
-    scanOverlay.setBounds(L.latLngBounds(a, b));
+    var lat = scanBottomLat(a, b.lng);
+    scanBR.setLatLng([lat, b.lng]);
+    scanOverlay.setBounds(L.latLngBounds(a, L.latLng(lat, b.lng)));
     document.getElementById('scan-coords').textContent =
       'Лівий верхній: ' + a.lat.toFixed(6) + ', ' + a.lng.toFixed(6) +
-      ' | Правий нижній: ' + b.lat.toFixed(6) + ', ' + b.lng.toFixed(6);
+      ' | Правий нижній: ' + lat.toFixed(6) + ', ' + b.lng.toFixed(6);
   }
   scanTL.on('drag', updateScan);
   scanBR.on('drag', updateScan);
