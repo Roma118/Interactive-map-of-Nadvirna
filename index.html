@@ -766,6 +766,52 @@ iconSize: [0, 0]
   searchInput.value = '';
 });
   districtsLayer.addTo(map);
+    // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
+  var scanUrl = 'nadvirna1938.jpg';
+  // Початкові кути: верхній лівий, верхній правий, нижній лівий
+  var scanCorners = [
+    L.latLng(48.652, 24.560),
+    L.latLng(48.652, 24.600),
+    L.latLng(48.620, 24.560)
+  ];
+
+  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
+
+  // Стандартний imageOverlay тільки розтягується прямокутником,
+  // тому для підгонки використовуємо два протилежні кути.
+  var scanTL = L.marker(scanCorners[0], {
+    draggable: true,
+    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
+  }).addTo(map);
+  var scanBR = L.marker([48.620, 24.600], {
+    draggable: true,
+    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
+  }).addTo(map);
+
+  var panel = document.createElement('div');
+  panel.id = 'scan-panel';
+  panel.innerHTML =
+    'Прозорість скану<input id="scan-opacity" type="range" min="0" max="100" value="50">' +
+    '<div id="scan-coords"></div>';
+  document.body.appendChild(panel);
+  L.DomEvent.disableClickPropagation(panel);
+
+  function updateScan() {
+    var a = scanTL.getLatLng();
+    var b = scanBR.getLatLng();
+    scanOverlay.setBounds(L.latLngBounds(a, b));
+    document.getElementById('scan-coords').textContent =
+      'Лівий верхній: ' + a.lat.toFixed(6) + ', ' + a.lng.toFixed(6) +
+      ' | Правий нижній: ' + b.lat.toFixed(6) + ', ' + b.lng.toFixed(6);
+  }
+  scanTL.on('drag', updateScan);
+  scanBR.on('drag', updateScan);
+  updateScan();
+
+  document.getElementById('scan-opacity').addEventListener('input', function () {
+    scanOverlay.setOpacity(this.value / 100);
+  });
+  // ===== КІНЕЦЬ РЕЖИМУ ПІДГОНКИ =====
 </script>
 
 </body>
