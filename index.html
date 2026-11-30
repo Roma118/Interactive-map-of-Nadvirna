@@ -248,6 +248,34 @@
     cursor: ew-resize;
     touch-action: pan-y;
   }
+    #scan-panel {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1000;
+    background: white;
+    border: 2px solid #333;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 14px;
+    width: 230px;
+  }
+  #scan-panel input[type=range] { width: 100%; }
+  #scan-coords {
+    margin-top: 6px;
+    font-size: 11px;
+    user-select: all;
+    word-break: break-all;
+  }
+  .scan-corner {
+    width: 18px;
+    height: 18px;
+    background: #d00;
+    border: 3px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(0,0,0,0.7);
+    cursor: move;
+  }
 </style>
 </head>
 <body>
