@@ -248,34 +248,22 @@
     cursor: ew-resize;
     touch-action: pan-y;
   }
-    #scan-panel {
+     #scan-slider-box {
     position: absolute;
-    right: 10px;
-    bottom: 10px;
+    left: 50%;
+    bottom: 62px;
+    transform: translateX(-50%);
     z-index: 1000;
+    width: 260px;
+    box-sizing: border-box;
     background: white;
     border: 2px solid #333;
     border-radius: 6px;
-    padding: 8px 10px;
+    padding: 8px 12px;
     font-size: 14px;
-    width: 230px;
+    display: none;
   }
-  #scan-panel input[type=range] { width: 100%; }
-  #scan-coords {
-    margin-top: 6px;
-    font-size: 11px;
-    user-select: all;
-    word-break: break-all;
-  }
-  .scan-corner {
-    width: 18px;
-    height: 18px;
-    background: #d00;
-    border: 3px solid white;
-    border-radius: 50%;
-    box-shadow: 0 0 6px rgba(0,0,0,0.7);
-    cursor: move;
-  }
+  #scan-slider-box input[type=range] { width: 100%; }
 </style>
 </head>
 <body>
@@ -705,7 +693,7 @@ iconSize: [0, 0]
     'Фото': photosLayer
   };
 
-  L.control.layers(
+  var layersControl = L.control.layers(
    { /* 'Карта': osm, */ 'Чиста карта': ownMap /*, 'Супутник': satellite */ },
     overlays,
     { collapsed: false }
@@ -766,82 +754,49 @@ iconSize: [0, 0]
   searchInput.value = '';
 });
   districtsLayer.addTo(map);
-    // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
-  var scanUrl = 'nadvirna1938.jpg';
-  var scanRatio = 7032 / 7969;
-  var scanLat = 48.652;
-  var scanLng = 24.560;
-  var scanWidthDeg = 0.040;
+    // ===== СТАРІ КАРТИ =====
+  // Щоб додати ще одну стару карту, скопіюй один рядок нижче і зміни його.
+  // Формат: ['Назва в списку', 'файл.jpg', верх, ліво, ширина, висота до ширини оригіналу],
+  var oldMaps = [
+    ['Карта 1938', 'nadvirna1938.jpg', 48.653990, 24.530952, 0.069475, 7032 / 7969],
+  ];
 
-  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: true }).addTo(map);
+  var sliderBox = document.createElement('div');
+  sliderBox.id = 'scan-slider-box';
+  sliderBox.innerHTML = '<div id="scan-slider-title"></div><input id="scan-slider" type="range" min="0" max="100" value="50">';
+  document.body.appendChild(sliderBox);
+  L.DomEvent.disableClickPropagation(sliderBox);
+  var scanSlider = document.getElementById('scan-slider');
+  var scanTitle = document.getElementById('scan-slider-title');
+  var activeOldMap = null;
 
-  var panel = document.createElement('div');
-  panel.id = 'scan-panel';
-  panel.innerHTML =
-    'Прозорість<input id="scan-opacity" type="range" min="0" max="100" value="50">' +
-    '<div id="scan-coords"></div>';
-  document.body.appendChild(panel);
-  L.DomEvent.disableClickPropagation(panel);
-
-  var scanCorner = L.marker([48.62, 24.6], {
-    draggable: true,
-    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
-  }).addTo(map);
-
-  function scanBounds() {
-    var tl = L.latLng(scanLat, scanLng);
+  oldMaps.forEach(function (m) {
+    var tl = L.latLng(m[2], m[3]);
     var p1 = map.project(tl, 15);
-    var p2 = map.project(L.latLng(scanLat, scanLng + scanWidthDeg), 15);
+    var p2 = map.project(L.latLng(m[2], m[3] + m[4]), 15);
     var wPx = Math.abs(p2.x - p1.x);
-    var br = map.unproject(L.point(p1.x, p1.y + wPx * scanRatio), 15);
-    return L.latLngBounds(tl, L.latLng(br.lat, scanLng + scanWidthDeg));
-  }
+    var br = map.unproject(L.point(p1.x, p1.y + wPx * m[5]), 15);
+    var layer = L.imageOverlay(m[1], L.latLngBounds(tl, L.latLng(br.lat, m[3] + m[4])), { opacity: 0.5, interactive: false });
 
-  function updateScan() {
-    var b = scanBounds();
-    scanOverlay.setBounds(b);
-    scanCorner.setLatLng(b.getSouthEast());
-    document.getElementById('scan-coords').textContent =
-      'Верх: ' + scanLat.toFixed(6) + ' | Ліво: ' + scanLng.toFixed(6) +
-      ' | Ширина: ' + scanWidthDeg.toFixed(6);
-  }
-  updateScan();
-
-  // Кружечок міняє розмір
-  scanCorner.on('drag', function () {
-    var w = scanCorner.getLatLng().lng - scanLng;
-    if (w > 0.002) scanWidthDeg = w;
-    var b = scanBounds();
-    scanOverlay.setBounds(b);
-    document.getElementById('scan-coords').textContent =
-      'Верх: ' + scanLat.toFixed(6) + ' | Ліво: ' + scanLng.toFixed(6) +
-      ' | Ширина: ' + scanWidthDeg.toFixed(6);
-  });
-  scanCorner.on('dragend', updateScan);
-
-  // Перетягування самого скану мишкою
-  var scanDragging = false, scanStart = null;
-  scanOverlay.on('mousedown', function (e) {
-    scanDragging = true;
-    scanStart = { lat: e.latlng.lat, lng: e.latlng.lng, top: scanLat, left: scanLng };
-    map.dragging.disable();
-  });
-  map.on('mousemove', function (e) {
-    if (!scanDragging) return;
-    scanLat = scanStart.top + (e.latlng.lat - scanStart.lat);
-    scanLng = scanStart.left + (e.latlng.lng - scanStart.lng);
-    updateScan();
-  });
-  map.on('mouseup', function () {
-    if (!scanDragging) return;
-    scanDragging = false;
-    map.dragging.enable();
+    layer.on('add', function () {
+      activeOldMap = layer;
+      scanTitle.textContent = m[0] + ': прозорість';
+      scanSlider.value = Math.round(layer.options.opacity * 100);
+      sliderBox.style.display = 'block';
+    });
+    layer.on('remove', function () {
+      if (activeOldMap === layer) {
+        activeOldMap = null;
+        sliderBox.style.display = 'none';
+      }
+    });
+    layersControl.addOverlay(layer, m[0]);
   });
 
-  document.getElementById('scan-opacity').addEventListener('input', function () {
-    scanOverlay.setOpacity(this.value / 100);
+  scanSlider.addEventListener('input', function () {
+    if (activeOldMap) activeOldMap.setOpacity(scanSlider.value / 100);
   });
-  // ===== КІНЕЦЬ РЕЖИМУ ПІДГОНКИ =====
+  // ===== КІНЕЦЬ СТАРИХ КАРТ =====
 </script>
 
 </body>
