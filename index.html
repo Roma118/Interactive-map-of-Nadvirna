@@ -769,51 +769,58 @@ iconSize: [0, 0]
    // ===== РЕЖИМ ПІДГОНКИ СКАНУ 1938 (тимчасовий) =====
   var scanUrl = 'nadvirna1938.jpg';
   var scanRatio = 7032 / 7969; // висота до ширини оригіналу
-  var scanTLpos = L.latLng(48.652, 24.560);
+  var scanLat = 48.652;        // верхній край
+  var scanLng = 24.560;        // лівий край
   var scanWidthDeg = 0.040;    // ширина в градусах довготи
 
-  // Висота рахується з ширини з урахуванням кривизни карти (Меркатор)
-  function scanBottomLat(tl, lngRight) {
-    var p1 = map.project(tl, 15);
-    var p2 = map.project(L.latLng(tl.lat, lngRight), 15);
-    var wPx = Math.abs(p2.x - p1.x);
-    var br = map.unproject(L.point(p1.x, p1.y + wPx * scanRatio), 15);
-    return br.lat;
-  }
-
-  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.652, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
-
-  var scanTL = L.marker(scanTLpos, {
-    draggable: true,
-    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
-  }).addTo(map);
-  var scanBR = L.marker([48.652, 24.600], {
-    draggable: true,
-    icon: L.divIcon({ className: 'scan-corner', iconSize: [18, 18] })
-  }).addTo(map);
+  var scanOverlay = L.imageOverlay(scanUrl, [[48.652, 24.560], [48.620, 24.600]], { opacity: 0.5, interactive: false }).addTo(map);
 
   var panel = document.createElement('div');
   panel.id = 'scan-panel';
   panel.innerHTML =
-    'Прозорість скану<input id="scan-opacity" type="range" min="0" max="100" value="50">' +
+    'Прозорість<input id="scan-opacity" type="range" min="0" max="100" value="50">' +
+    '<div style="margin-top:6px">Зсув: ' +
+    '<button data-m="up">↑</button> <button data-m="down">↓</button> ' +
+    '<button data-m="left">←</button> <button data-m="right">→</button></div>' +
+    '<div style="margin-top:6px">Розмір: ' +
+    '<button data-m="smaller">−</button> <button data-m="bigger">+</button></div>' +
+    '<div style="margin-top:6px">Крок: <select id="scan-step">' +
+    '<option value="1">малий</option><option value="4" selected>середній</option><option value="15">великий</option></select></div>' +
     '<div id="scan-coords"></div>';
   document.body.appendChild(panel);
   L.DomEvent.disableClickPropagation(panel);
 
-  // Правий нижній кружечок рухається лише вздовж ширини, висота підлаштовується сама
-  function updateScan(fromBR) {
-    var a = scanTL.getLatLng();
-    var b = scanBR.getLatLng();
-    var lat = scanBottomLat(a, b.lng);
-    scanBR.setLatLng([lat, b.lng]);
-    scanOverlay.setBounds(L.latLngBounds(a, L.latLng(lat, b.lng)));
-    document.getElementById('scan-coords').textContent =
-      'Лівий верхній: ' + a.lat.toFixed(6) + ', ' + a.lng.toFixed(6) +
-      ' | Правий нижній: ' + lat.toFixed(6) + ', ' + b.lng.toFixed(6);
+  function scanBounds() {
+    var tl = L.latLng(scanLat, scanLng);
+    var p1 = map.project(tl, 15);
+    var p2 = map.project(L.latLng(scanLat, scanLng + scanWidthDeg), 15);
+    var wPx = Math.abs(p2.x - p1.x);
+    var br = map.unproject(L.point(p1.x, p1.y + wPx * scanRatio), 15);
+    return L.latLngBounds(tl, L.latLng(br.lat, scanLng + scanWidthDeg));
   }
-  scanTL.on('drag', updateScan);
-  scanBR.on('drag', updateScan);
+
+  function updateScan() {
+    var b = scanBounds();
+    scanOverlay.setBounds(b);
+    document.getElementById('scan-coords').textContent =
+      'Верх: ' + scanLat.toFixed(6) + ' | Ліво: ' + scanLng.toFixed(6) +
+      ' | Ширина: ' + scanWidthDeg.toFixed(6);
+  }
   updateScan();
+
+  panel.addEventListener('click', function (e) {
+    var m = e.target.getAttribute('data-m');
+    if (!m) return;
+    var k = Number(document.getElementById('scan-step').value);
+    var d = 0.0002 * k;
+    if (m === 'up') scanLat += d;
+    if (m === 'down') scanLat -= d;
+    if (m === 'left') scanLng -= d;
+    if (m === 'right') scanLng += d;
+    if (m === 'bigger') scanWidthDeg *= (1 + 0.01 * k);
+    if (m === 'smaller') scanWidthDeg /= (1 + 0.01 * k);
+    updateScan();
+  });
 
   document.getElementById('scan-opacity').addEventListener('input', function () {
     scanOverlay.setOpacity(this.value / 100);
