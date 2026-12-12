@@ -798,6 +798,18 @@ iconSize: [0, 0]
   scanSlider.addEventListener('input', function () {
     if (activeOldMap) activeOldMap.setOpacity(scanSlider.value / 100);
   });
+  fetch('nadvirna-rail.geojson')
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    var railLayer = L.geoJSON(data, {
+      filter: function (f) {
+        return f.geometry.type === 'LineString';
+      },
+      style: { color: '#444444', weight: 3, dashArray: '8,6' }
+    });
+    layersControl.addOverlay(railLayer, 'Залізниця');
+    railLayer.addTo(map);
+  });
   // ===== КІНЕЦЬ СТАРИХ КАРТ =====
 </script>
 <div id="fit-panel" style="display:none;position:fixed;left:10px;bottom:90px;z-index:9999;background:rgba(255,255,255,0.95);padding:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.4);font:14px sans-serif;text-align:center;">
