@@ -792,6 +792,7 @@ iconSize: [0, 0]
       }
     });
     layersControl.addOverlay(layer, m[0]);
+    m.layerRef = layer;
   });
 
   scanSlider.addEventListener('input', function () {
@@ -799,6 +800,65 @@ iconSize: [0, 0]
   });
   // ===== КІНЕЦЬ СТАРИХ КАРТ =====
 </script>
+<div id="fit-panel" style="position:fixed;left:10px;bottom:90px;z-index:9999;background:rgba(255,255,255,0.95);padding:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.4);font:14px sans-serif;text-align:center;">
+  <div><b id="fit-title">Стара карта</b></div>
+  <div><button onclick="fitMove(1,0)">⬆</button></div>
+  <div>
+    <button onclick="fitMove(0,-1)">⬅</button>
+    <button onclick="fitMove(0,1)">➡</button>
+  </div>
+  <div><button onclick="fitMove(-1,0)">⬇</button></div>
+  <div style="margin-top:4px;">
+    <button onclick="fitSize(0.98)">−</button>
+    <button onclick="fitSize(1.02)">+</button>
+  </div>
+  <div style="margin-top:4px;">
+    <button onclick="fitStep(0.5)">дрібніше</button>
+    <button onclick="fitStep(2)">крупніше</button>
+  </div>
+  <div id="fit-out" style="margin-top:6px;font-size:11px;"></div>
+</div>
 
+<script>
+var fitStepSize = 0.0005;
+
+function fitFind() {
+  for (var i = 0; i < oldMaps.length; i++) {
+    if (oldMaps[i].layerRef === activeOldMap) return oldMaps[i];
+  }
+  return null;
+}
+
+function fitApply(m) {
+  var tl = L.latLng(m[2], m[3]);
+  var p1 = map.project(tl, 15);
+  var p2 = map.project(L.latLng(m[2], m[3] + m[4]), 15);
+  var wPx = Math.abs(p2.x - p1.x);
+  var br = map.unproject(L.point(p1.x, p1.y + wPx * m[5]), 15);
+  activeOldMap.setBounds(L.latLngBounds(tl, L.latLng(br.lat, m[3] + m[4])));
+  document.getElementById('fit-title').textContent = m[0];
+  document.getElementById('fit-out').innerHTML =
+    'шир: ' + m[2].toFixed(6) + '<br>дов: ' + m[3].toFixed(6) + '<br>розмір: ' + m[4].toFixed(6);
+}
+
+function fitMove(dy, dx) {
+  var m = fitFind();
+  if (!m) return;
+  m[2] += dy * fitStepSize;
+  m[3] += dx * fitStepSize;
+  fitApply(m);
+}
+
+function fitSize(k) {
+  var m = fitFind();
+  if (!m) return;
+  m[4] *= k;
+  fitApply(m);
+}
+
+function fitStep(k) {
+  fitStepSize *= k;
+}
+</script>
 </body>
 </html>
