@@ -333,11 +333,11 @@
   // Підписи вулиць на власній карті: true = показувати, false = вимкнено (легше для телефону)
   var SHOW_ROAD_LABELS = false;
 
-  function roadStyle(h) {
-    if (/^(trunk|primary)/.test(h)) return { color: '#ffffff', weight: 9, casing: '#8f8f8f', casingWeight: 11.5 };
-    if (/^(secondary|tertiary)/.test(h)) return { color: '#ffffff', weight: 7, casing: '#9a9a9a', casingWeight: 9.5 };
-    if (/^(residential|unclassified|living_street)/.test(h)) return { color: '#ffffff', weight: 5, casing: '#a6a6a6', casingWeight: 7 };
-    return { color: '#ffffff', weight: 3, casing: '#b5b5b5', casingWeight: 4.8 };
+ function roadStyle(h) {
+    if (/^(trunk|primary)/.test(h)) return { color: '#fffaf0', weight: 9, casing: '#a8957a', casingWeight: 11.5 };
+    if (/^(secondary|tertiary)/.test(h)) return { color: '#fffaf0', weight: 7, casing: '#b3a186', casingWeight: 9.5 };
+    if (/^(residential|unclassified|living_street)/.test(h)) return { color: '#fffaf0', weight: 5, casing: '#bfae94', casingWeight: 7 };
+    return { color: '#fffaf0', weight: 3, casing: '#c9b99f', casingWeight: 4.8 };
   }
 
   // Якщо дані у форматі GeoJSON (FeatureCollection), перетворюємо їх на формат Overpass
@@ -472,12 +472,12 @@
 
   // Карти підкладки (одна з трьох)
  ownMap.addTo(map);
-document.getElementById('map').style.background = '#f1f0ec';
+document.getElementById('map').style.background = '#f3ead3';
 loadFromFileOrOverpass();
 
   map.on('baselayerchange', function (e) {
     if (e.layer === ownMap) {
-      document.getElementById('map').style.background = '#f1f0ec';
+      document.getElementById('map').style.background = '#f3ead3';
       if (!customLoaded) loadFromFileOrOverpass();
     } else {
       document.getElementById('map').style.background = '';
